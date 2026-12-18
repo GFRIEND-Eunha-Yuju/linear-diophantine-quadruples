@@ -1,0 +1,1159 @@
+% Standalone source. Compile three times with pdfLaTeX.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=29mm,top=24mm,bottom=26mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=MidnightBlue,citecolor=MidnightBlue,urlcolor=MidnightBlue,
+ pdftitle={Linear Diophantine quadruples for an arithmetic progression},pdfauthor={Taoyu Zhu},
+ pdfsubject={A classification for prescribed integral step and offset},
+ pdfkeywords={Diophantine quadruples, polynomial identities, arithmetic progressions, Lean 4}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\Qc}{Q_{\mathrm c}}
+\DeclareMathOperator{\lcm}{lcm}
+\DeclareMathOperator{\odd}{odd}
+\newenvironment{restated}[1]{\par\medskip\noindent\textbf{Theorem~\ref{#1}.}\enspace\itshape}{\par\medskip}
+\newcommand{\classification}{For $a,b\in\Z$, both $Q(a,b)$ and $\Qc(a,b)$ fail if $a$ is odd. If $a=0$, each holds exactly when $b=0$. If $|a|=2m>0$, then $Q(a,b)$ holds exactly when a row passes the ordinary test, and $\Qc(a,b)$ holds exactly when a row passes the canonical test.}
+\newcommand{\unitsresult}{For every positive integer $m$,
+\begin{align*}
+ U(m)&\iff 3\mid m\ \text{or}\ 5\mid m\ \text{or}\ 7\mid m\ \text{or}\ 8\mid m,\\
+ U_{\mathrm c}(m)&\iff m>1,\quad m\mid840,\quad (m\ \text{odd or }8\mid m).
+\end{align*}}
+\newcommand{\paramresult}{For $a,b\in\Z$ with $|a|=2m>0$, the retained rows together with their splits are in bijection with the classes of quadruples for $aX+b$. The canonical classes correspond to the splits with $st=r$.}
+\newcommand{\papertitle}{Linear Diophantine quadruples for an arithmetic progression}
+\title{\papertitle}
+\author{Taoyu Zhu}
+\date{18 December 2026}
+\setcounter{tocdepth}{1}
+\raggedbottom
+\clubpenalty=7000\widowpenalty=7000\displaywidowpenalty=7000
+\begin{document}
+\begin{center}
+ {\LARGE\bfseries Linear Diophantine quadruples\\[3pt]for an arithmetic progression\par}
+ \vspace{9pt}
+ {\large Taoyu Zhu\textsuperscript{1,2}\par}
+ \vspace{7pt}
+ {\small\textsuperscript{1}Biomedical Pioneering Innovation Center (BIOPIC), Peking University,\\
+ Beijing 100871, China\\
+ \textsuperscript{2}Ourproof\par}
+ \vspace{4pt}
+ {\small\href{mailto:2601110715@stu.pku.edu.cn}{\nolinkurl{2601110715@stu.pku.edu.cn}}\par}
+ \vspace{5pt}
+ {\small 18 December 2026\par}
+\end{center}
+\begin{abstract}
+Dujella asked which arithmetic progressions $aX+b$ admit four distinct linear polynomials in $\Z[X]$ whose pairwise products become squares on adding $aX+b$. We decide this question for all integers $a,b$, both with and without the requirement that the step and the four slopes have greatest common divisor one. For a nonzero step, the six square identities single out a unique pair of members from which we reconstruct and count all classes of quadruples. We also classify the nonzero steps for which every coprime square residue is admissible: without the gcd restriction these are precisely the multiples of $6$, $10$, $14$ or $16$. The two decision criteria and both classifications for coprime square residues are formalised in Lean~4.
+\end{abstract}
+\tableofcontents
+
+\section{Introduction}\label{sec:intro}
+Dujella's example for $14X+11$ is
+\[
+ 4X+2,\qquad 9X+7,\qquad 25X+19,\qquad 49X+35
+ \qquad\text{\cite[\S6]{D93}}.
+\]
+The first two members give $(4X+2)(9X+7)+14X+11=(6X+5)^2$, and the other five pairs give squares as well. Replacing $X$ by $2X$ produces an example for $28X+11$ in which all four slopes are even. Can we choose a different quadruple for $28X+11$ to remove this common factor?
+
+The answer is no. Dividing out the common factor changes the progression, so a classification at a prescribed step must distinguish the two questions. We do this for arbitrary integral steps and offsets.
+
+\begin{definition}\label{def:quad}
+For $a,b\in\Z$, write $P:=aX+b$. A linear $D(P)$-quadruple consists of four pairwise distinct polynomials $F_i=A_iX+B_i\in\Z[X]$, with every $A_i\ne0$, such that
+\begin{equation}\label{eq:pairs}
+ F_iF_j+P=R_{ij}^2\quad\text{for some }R_{ij}\in\Z[X]\qquad(1\le i<j\le4).
+\end{equation}
+Its \emph{content} is $\gcd(a,A_1,A_2,A_3,A_4)$. It is \emph{canonical} if
+\begin{equation}\label{eq:canon}
+ \gcd(a,A_1,A_2,A_3,A_4)=1.
+\end{equation}
+Write $Q(a,b)$ for existence and $\Qc(a,b)$ for canonical existence. A class identifies quadruples up to permutation and simultaneous negation of the four members. The signs of the roots are immaterial.
+\end{definition}
+
+Here and below, linear means of degree exactly one. Slopes may coincide. The identities hold in $\Z[X]$ for a single choice of the four polynomials. We impose no condition on the signs or distinctness of their values at a particular integer.
+
+\subsection*{Background}
+Dujella gave early constructions in \cite{D91} and asked for a classification by arithmetic progression in \cite[\S6, pp.~26--27]{D93}. He proved that the step is even and that, for a canonical quadruple with $\gcd(a,b)=1$, the offset is a square modulo the step. He returned to the question in \cite[Theorem~3]{D96} and asked about the converse in \cite[Definition~1 and the discussion after Remark~1]{D98}. Franu\v{s}i\'c and Jurasi\'c \cite[Theorem~1]{FJ} already rule out a linear quadruple for $2X+1$. Indeed, the slopes in \eqref{eq:pairs} have a common sign, so simultaneous negation and reordering put the quadruple in their polynomial order, with the second and fourth members of equal degree. Thus even a coprime square offset need not suffice.
+
+Dujella, Fuchs and Walsh \cite[Theorem~1]{DFW} proved that four is the largest possible number of linear members for a linear parameter. Our question is which parameters attain this maximum. Dujella and Fuchs \cite[Theorem~1]{DF} classified a related configuration in which two quadruples share three members. We start from the six identities of just one quadruple.
+
+Our proof reverses Dujella's construction \cite[(12)]{D96}. If $R^2=FG+P$, put $H_\pm:=F+G\pm2R$. Four more squares follow at once, since
+\[
+ FH_\pm+P=(F\pm R)^2,\qquad GH_\pm+P=(G\pm R)^2.
+\]
+The one remaining condition is that $(F-G)^2-3P$ be a square. Figure~\ref{fig:pairs} records the six roots. We show that for $a\ne0$ every quadruple contains exactly one unordered pair $F,G$ from which this construction recovers the other two members. This turns the search for four polynomials into the problem of making two constant terms integral.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,baseline=(current bounding box.center),every node/.style={font=\small}]
+ \node (F) at (-3.28,1.30) {$F$}; \node (G) at (3.28,1.30) {$G$};
+ \node (M) at (-3.28,-1.30) {$H_-$}; \node (P) at (3.28,-1.30) {$H_+$};
+ \draw[semithick] (F)--node[above]{$R$}(G);
+ \draw (F)--node[left]{$F-R$}(M) (G)--node[right]{$G+R$}(P);
+ \draw (F)--node[pos=.245,fill=white,inner sep=1.5pt]{$F+R$}(P);
+ \draw (G)--node[pos=.245,fill=white,inner sep=1.5pt]{$G-R$}(M);
+ \draw[dashed,semithick] (M)--node[below]{$Y$}(P);
+\end{tikzpicture}
+\caption{An edge carries a square root of the product plus $P$. The dashed edge requires $Y^2=(F-G)^2-3P$.}\label{fig:pairs}
+\end{figure}
+
+\subsection*{The tests and the main results}
+We take gcds and lcms nonnegative, with $\lcm(0,z)=0$ for every $z\in\Z$. Write $\odd(j)$ for the largest odd divisor of a positive integer $j$. When $|a|=2m>0$ we call $m$ the half-step. Only the following divisors of the input enter the test.
+
+\begin{definition}\label{def:row}
+For $|a|=2m>0$, form one row for each choice
+\[
+ g>0,\qquad g\mid\gcd(m,b),\qquad f\in\{1,3\},\qquad k\in\{1,2\}.
+\]
+Put $h:=b/g$ and $e:=4-f$, so that $ef=3$. Retain the row if
+\begin{equation}\label{eq:row}
+ \gcd(f,g)=1,\qquad h\equiv g\pmod2,\qquad gk^2\mid m
+\end{equation}
+and the following three numbers are integers:
+\begin{equation}\label{eq:xy}
+ r:=\frac{m}{gk^2},\qquad x:=\frac{f^2h-g}{k^3},\qquad y:=\frac{h-e^2g}{k^3}.
+\end{equation}
+A \emph{split} of a retained row is a pair of positive integers $s,t$ such that
+\begin{equation}\label{eq:split}
+ \begin{gathered}
+ \gcd(s,ft)=1,\qquad s\mid x,\qquad t\mid y,\qquad st\mid r,\\
+ st\equiv k\pmod 2,\qquad s\ne ft,\qquad ft\ne3s.
+ \end{gathered}
+\end{equation}
+\end{definition}
+
+\begin{restated}{thm:bij}\paramresult\end{restated}
+For instance, $a=28$, $b=11$ give $m=14$. The row $(g,f,k)=(1,3,1)$ has $(r,x,y)=(14,98,10)$ and the split $(s,t)=(7,1)$. Its content is $r/(st)=2$. To decide existence we need not enumerate the splits.
+
+\begin{definition}\label{def:test}
+For a retained row put $L:=\lcm(x,y)$ and $J:=\gcd(r,L)$. Choose
+\begin{equation}\label{eq:max}
+ N:=\begin{cases}
+ r&\text{in the canonical test},\\
+ \odd(J)&\text{in the ordinary test if }k=1,\\
+ J&\text{in the ordinary test if }k=2.
+ \end{cases}
+\end{equation}
+The row passes the chosen test if
+\begin{equation}\label{eq:fits}
+ N>1,\quad N\mid L,\quad N\equiv k\pmod2,\quad
+ (f=1\ \text{and}\ N=3)\ \Longrightarrow\ 3\mid x.
+\end{equation}
+\end{definition}
+
+\begin{restated}{thm:class}\classification\end{restated}
+This takes at most four rows for each positive divisor of $\gcd(m,b)$. In the preceding example $L=490$, $J=14$ and the ordinary candidate is $7$. Canonically $g=1$ is forced, $4\nmid14$ rules out $k=2$, and $N=14$ has the wrong parity for $k=1$. Thus no canonical quadruple exists at the doubled step.
+
+We can now ask when Dujella's necessary conditions suffice for \emph{every} coprime offset. For $m>0$ let $U(m)$ mean that $Q(2m,b)$ holds for every $b\in\Z$ with $\gcd(2m,b)=1$ and $b\equiv z^2\pmod{2m}$ for some $z\in\Z$. Define $U_{\mathrm c}(m)$ in the same way with $\Qc$ in place of $Q$.
+
+\begin{restated}{thm:units}\unitsresult\end{restated}
+For example, $9$ is divisible by $3$ but does not divide $840$. Every unit square therefore works at step $18$ in the ordinary problem. The square $25$ will give a canonical obstruction, since neither $24\cdot16$ nor $224\cdot24$ is divisible by $9$.
+
+\subsection*{Lean formalisation}
+The Lean~4.34.1 development (Mathlib revision \texttt{d13f23b723b8}) proves Theorems~\ref{thm:class} and~\ref{thm:units} for all inputs. The proofs use no external mathematical hypotheses. Section~\ref{sec:formal} identifies the formal statements and verification checks. The full bijection, the class counts and the comparison with the earlier formulas are proved here on paper.
+
+\section{Recovering a pair from the six squares}\label{sec:structure}
+First suppose that $a=0$. Write $D_{ij}:=A_iB_j-A_jB_i$. The discriminant of $F_iF_j+b$ vanishes, so $D_{ij}^2=4A_iA_jb$. Consequently the three products $D_{12}D_{34}$, $D_{13}D_{24}$ and $D_{14}D_{23}$ have the same square, namely $16A_1A_2A_3A_4b^2$. Their alternating sum is zero by expansion. Three numbers with the same nonzero absolute value cannot have alternating sum zero. Hence $b=0$, and conversely $X,4X,9X,16X$ give a canonical quadruple for $P=0$.
+
+Assume henceforth that $a\ne0$. Substituting $-X$ for $X$ if necessary, we may take $P=nX+b$ with $n:=|a|>0$. Each root in \eqref{eq:pairs} has degree one, so each product $A_iA_j$ is a positive square. Negating all four members if necessary makes every slope positive. These operations preserve the content.
+
+\subsection*{Two coordinates for each member}
+On a single edge write $F=AX+B$, $G=CX+D$ and $FG+P=(jX+\ell)^2$. Thus
+\begin{equation}\label{eq:coeff}
+ AC=j^2,\qquad AD+CB+n=2j\ell,\qquad BD+b=\ell^2.
+\end{equation}
+Put $T:=bA-nB$ and $U:=bC-nD$. Evaluation at the zero of $P$ gives $F(-b/n)=-T/n$. The sign of this value follows from \eqref{eq:coeff}:
+\begin{equation}\label{eq:positive}
+ AT=(A\ell-Bj)^2,\qquad CU=(C\ell-Dj)^2.
+\end{equation}
+We can therefore represent $F$ by a real vector $V=(p,\alpha)$ with $p^2=A$ and $\alpha^2=T$. For $W=(q,\beta)$ representing $G$ write
+\[
+ \Phi(V):=\frac{p^2P-\alpha^2}{n}=F,\qquad
+ \Psi(V,W):=\frac{pqP-\alpha\beta}{n}.
+\]
+Distinct members give distinct pairs of squared coordinates. Direct multiplication gives
+\begin{equation}\label{eq:gram}
+ \Phi(V)\Phi(W)=\Psi(V,W)^2-\frac{(p\beta-q\alpha)^2}{n^2}P.
+\end{equation}
+The signs of the coordinates have not yet been chosen. For any choice, at least one of the following labels is available for the edge:
+\begin{equation}\label{eq:labels}
+ \mathrm D:\quad |p\beta-q\alpha|=n,\qquad
+ \mathrm S:\quad |p\beta+q\alpha|=n.
+\end{equation}
+Indeed, the product of $(p\beta-q\alpha)^2-n^2$ and $(p\beta+q\alpha)^2-n^2$ is
+\[
+ (AU+CT-n^2)^2-4ACTU
+ =n^2\big((AD+CB+n)^2-4AC(BD+b)\big)=0.
+\]
+The factorisation is related to the discriminant calculation in \cite[\S2.1]{DFW}. The next point is to make the signs on all six edges consistent.
+
+\begin{lemma}\label{lem:graph}
+After a permutation of the vertices and a choice of coordinate signs,
+\[
+ V_3=V_1+V_2,\qquad V_4=V_1-V_2.
+\]
+Writing $V_1=(p,\alpha)$ and $V_2=(q,\beta)$, we have
+\begin{equation}\label{eq:two}
+ |p\beta-q\alpha|=n,\quad |2(p\alpha-q\beta)|=n,\quad
+ pq(p^2-q^2)\alpha\beta\ne0.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Choose one valid label on each edge. Changing the sign of a second coordinate interchanges the labels on the three incident edges. At a zero second coordinate both labels are valid, so we can still switch the labels. The parity of the number of $\mathrm S$ edges in each triangle is unchanged.
+
+These four parities determine the labelling up to switches. To see this, compare two labellings with the same parities and put $c_{ij}:=1$ if their labels differ and $0$ otherwise. The triangle $1ij$ gives $c_{ij}=c_{1i}+c_{1j}$ modulo two. Switching at the vertices $i$ with $c_{1i}=1$ takes one labelling to the other.
+
+Every edge occurs in two triangles, so the number of odd triangles is zero, four or two. Representatives for these cases are respectively all $\mathrm D$, all $\mathrm S$, and a single $\mathrm S$ on the common edge of the two odd triangles.
+
+If all labels are $\mathrm D$, the vectors $V_1,V_2$ form a basis. Cramer's rule gives both coordinates of each of $V_3,V_4$ in this basis in $\{1,-1\}$. Their determinant in this basis is $0$ or $\pm2$, whereas the edge $34$ requires absolute value one.
+
+If all labels are $\mathrm S$, let $z_i$ be the ratio of the second coordinate to the first. For the three pairings $ij\mid kl$ the products $(z_i+z_j)(z_k+z_l)$ all have the same nonzero absolute value, since the product of the four first coordinates is independent of the pairing. Two products agree, say those for $12\mid34$ and $13\mid24$. Subtraction gives $(z_1-z_4)(z_3-z_2)=0$. If two ratios agree, comparison of the edges from these two vertices to any third vertex shows that their first coordinates have equal absolute values. Their squared coordinate pairs coincide, a contradiction.
+
+It remains to put the single $\mathrm S$ on $34$. The basis argument still applies to $V_3,V_4$; it uses only the other five edges. Negate each whole vector as needed to make its first basis coefficient one. The second coefficients must differ, since the members are distinct. Interchanging $3,4$ if needed gives the claimed sum and difference. The two equalities in \eqref{eq:two} follow from $12$ and $34$, since
+\[
+ (p+q)(\alpha-\beta)+(p-q)(\alpha+\beta)=2(p\alpha-q\beta).
+\]
+All first coordinates, including $p\pm q$, are nonzero. If $\alpha=0$, then $|p|=2|q|$, so one of $V_1\pm V_2$ has the squared coordinates of $V_2$. If $\beta=0$, then $|q|=2|p|$ and we get the same contradiction with $V_1$.
+\end{proof}
+
+\subsection*{The distinguished pair and its content}
+\begin{proposition}\label{prop:base}
+For $n>0$ the step of any linear $D(nX+b)$-quadruple is even. There is a unique unordered pair $F,G$ of members for which the other two members are
+\begin{equation}\label{eq:complete}
+ H_- = F+G-2R,\qquad H_+ = F+G+2R,\qquad R^2=FG+P.
+\end{equation}
+The slopes of $F,G$ differ, and their gcd equals the content of the quadruple.
+\end{proposition}
+\begin{proof}
+Take the members at $1,2$ in Lemma~\ref{lem:graph} and order them so that $A=p^2>C=q^2$. Put $\Delta:=A-C$, $d:=p\beta-q\alpha$, $w:=p\alpha-q\beta$. Then
+\begin{equation}\label{eq:even}
+ 4\Delta(T-U)=4(w^2-d^2)=-3n^2.
+\end{equation}
+Since $T,U$ are integers, $n$ is even. Write $n=2m$. For $\varepsilon:=d/(2w)\in\{1,-1\}$ the two linear equations for the second coordinates give
+\[
+ \Delta\alpha=w(p+2\varepsilon q),\qquad
+ \Delta\beta=w(q+2\varepsilon p).
+\]
+The number $\rho:=-\varepsilon pq$ is an integer since $\rho^2=AC=j^2$. Squaring gives
+\begin{equation}\label{eq:signed}
+ \Delta^2 T=m^2(A+4C-4\rho),\qquad
+ \Delta^2 U=m^2(4A+C-4\rho).
+\end{equation}
+Both right sides are positive. In particular, the first equation determines the sign of $\rho$ as well as its magnitude.
+
+Take the root $R=\rho X+c$ of $FG+P$ with this leading coefficient. By \eqref{eq:gram}, $\Psi(V_1,V_2)^2=R^2$, so $\Psi(V_1,V_2)=\pm R$. The identity
+\[
+ \Phi(V_1\pm V_2)=\Phi(V_1)+\Phi(V_2)\pm2\Psi(V_1,V_2)
+\]
+recovers the original two remaining members, including the constant terms, as in \eqref{eq:complete}. If the sum of all four members is $S$, then $3(F+G)=S$. Two pairs of this sum that share one member coincide. Two disjoint pairs would give $S=2S/3$, impossible since $S$ has positive slope.
+
+Finally $\gcd(A,C)$ divides $\rho$, hence also $n$ by \eqref{eq:coeff} and both remaining slopes by \eqref{eq:complete}. Thus
+\begin{equation}\label{eq:content}
+ \gcd(A,C)=\gcd(n,A_1,A_2,A_3,A_4).\qedhere
+\end{equation}
+\end{proof}
+
+We call $F,G$ the \emph{base pair}. Put $\delta:=\gcd(A,C)$. Substitution of $X/\delta$ for $X$ gives an integral canonical quadruple: each root slope is divisible by $\delta$, since its square is divisible by $\delta^2$. The substitution fixes the constant terms and preserves distinctness. By \eqref{eq:even} applied again, $n/\delta=2m_0$ with $m_0\mid m$. Conversely, replacing $X$ by $\delta X$ in a canonical quadruple of step $2m_0$ gives content exactly $\delta$ at step $2m_0\delta$.
+
+\section{Integral parameters and reconstruction}\label{sec:arith}
+The base pair reduces the problem to two slopes and two constant terms. At the canonical step the slopes are coprime squares. Their square roots have a sum and difference with gcd at most two, which accounts for the two choices of $k$. The coefficient $3$ on the last edge of Figure~\ref{fig:pairs} accounts for the choices of $f$.
+
+\subsection*{Factoring the difference of the slopes}
+Work at a positive canonical step $2m_0$. By \eqref{eq:content}, $A,C$ are coprime, and $AC=\rho^2$. Hence we can write
+\[
+ A=u^2,\qquad C=v^2,\qquad \rho=uv,\qquad
+ u>|v|>0,\qquad \gcd(u,v)=1.
+\]
+The sign of $v$ is fixed by \eqref{eq:signed}. With $\Delta=u^2-v^2$ that equation gives
+\begin{equation}\label{eq:delta}
+ T=\left(\frac{m_0(u-2v)}{\Delta}\right)^2,\qquad
+ U=\left(\frac{m_0(2u-v)}{\Delta}\right)^2,\qquad u\ne2v.
+\end{equation}
+A rational number whose square is integral is integral. Thus $\Delta$ divides both $m_0(u-2v)$ and $m_0(2u-v)$. Taking linear combinations, we see that $\Delta$ divides $3m_0u$ and $3m_0v$, hence $3m_0$. Put
+\[
+ M:=\gcd(m_0,\Delta),\qquad g:=m_0/M,\qquad f:=\Delta/M.
+\]
+Then $\gcd(f,g)=1$ and $f\in\{1,3\}$. Since $f$ divides both $u-2v$ and $2u-v$, it divides $u+v$. In \eqref{eq:delta} both $T$ and $U$ are multiples of $g^2$. The identities $T=bu^2-2m_0B$ and $U=bv^2-2m_0D$ show that $g$ divides $bu^2,bv^2$, hence $b$. Write $h:=b/g$.
+
+Now $k:=\gcd(u-v,u+v)$ divides $2$. As $f$ is odd, there are positive integers $s,t$ with
+\begin{equation}\label{eq:st}
+ u-v=ks,\qquad u+v=fkt,\qquad M=k^2st,\qquad \gcd(s,ft)=1.
+\end{equation}
+If $k=1$ then $u,v$ have opposite parity, so $st$ is odd. If $k=2$, both are odd, whence $8\mid\Delta=4fst$ and $st$ is even. Conversely, for $k\in\{1,2\}$, $s,t>0$, $\gcd(s,ft)=1$ and $st\equiv k\pmod2$, the numbers
+\begin{equation}\label{eq:uv}
+ u:=\frac{k(s+ft)}2,\qquad v:=\frac{k(ft-s)}2
+\end{equation}
+are integers with $u>|v|$. Any common divisor divides $k$ and for $k=2$ both integers are odd. Thus $\gcd(u,v)=1$. The exclusions $v\ne0$ and $u\ne2v$ are precisely $s\ne ft$ and $ft\ne3s$. The sign matters here: $u=-2v$ is allowed.
+
+\subsection*{The two constant terms}
+Put $e:=4-f$ and $q_0:=(u+v)/f=kt$. For $(i,j)=(u,v)$ or $(v,u)$ define
+\[
+ w_i:=ei-2q_0=\frac{i-2j}{f},\qquad H_i:=h i^2-gw_i^2.
+\]
+Substituting \eqref{eq:delta} in the definitions of $T,U$ and cancelling $g$ shows that the only possible constant terms are
+\begin{equation}\label{eq:BD}
+ B=\frac{H_u}{2M},\qquad D=\frac{H_v}{2M}.
+\end{equation}
+We test integrality separately at $s$ and $t$. The common factor of two in the two tests must be kept even if $k=1$.
+
+\begin{lemma}\label{lem:local}
+Under \eqref{eq:st} and $st\equiv k\pmod2$, both terms in \eqref{eq:BD} are integers if and only if
+\begin{equation}\label{eq:local}
+ 2\mid h-g,\qquad k^3s\mid f^2h-g,\qquad k^3t\mid h-e^2g.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put $S_0:=f^2h-g$, $T_0:=h-e^2g$, $D_s:=2k^2s$ and $D_t:=2k^2t$. For each ordered pair, expansion gives
+\begin{align*}
+ f^2H_i&=S_0i^2+4g j(i-j),\\
+ H_i&=S_0w_i^2+4h j(i-j),\\
+ H_i&=T_0i^2+4g q_0(ei-q_0).
+\end{align*}
+Since $i-j=\pm ks$ and $q_0=kt$, we have $D_s\mid4(i-j)$ and $D_t\mid4q_0$. If $2M$ divides both $H_i$, the first and third identities imply $D_s\mid S_0 i^2$ and $D_t\mid T_0 i^2$ for both $i=u,v$. Coprimality gives $D_s\mid S_0$ and $D_t\mid T_0$. These imply \eqref{eq:local}, since $f$ is odd and $k^3\mid2k^2$.
+
+Conversely, \eqref{eq:local} gives $D_s\mid S_0$ and $D_t\mid T_0$ directly if $k=2$. If $k=1$, use that $s,t$ are odd and $S_0,T_0$ are even. The second and third identities give $D_s\mid H_i$ and $D_t\mid H_i$. The least common multiple of these divisors is $2k^2st=2M$. The second identity avoids having to cancel $f^2$ modulo $D_s$.
+\end{proof}
+
+\subsection*{Reconstruction and uniqueness}
+We can now recover the quadruple from the data of Definition~\ref{def:row}. The divisibility $st\mid r$ allows exactly the change of variable used to remove content.
+
+\begin{theorem}\label{thm:bij}\paramresult\end{theorem}
+\begin{proof}
+Replacing $X$ by $\operatorname{sgn}(a)X$ identifies the classes at step $a$ with those at step $2m$. This is not an additional equivalence at fixed $a$. At the positive step, simultaneous negation selects a unique representative with positive slopes, up to permutation.
+
+Given a class, remove its content $\delta$ as in Section~\ref{sec:structure}. At the resulting step $2m_0$ the preceding argument gives $m_0=gk^2st$, and Lemma~\ref{lem:local} gives the remaining divisibilities in \eqref{eq:row}--\eqref{eq:split}. In particular $r=m/(gk^2)=\delta st$. Thus $st=r$ exactly for canonical classes.
+
+Conversely, start with a retained row and a split. Put $M:=k^2st$, $m_0:=gM$, $d:=2m_0$ and $P_0:=dX+b$. Take $u,v$ from \eqref{eq:uv} and $B,D$ from \eqref{eq:BD}. They are integral by the parity condition and Lemma~\ref{lem:local}. Define
+\[
+ F:=u^2X+B,\quad G:=v^2X+D,\quad
+ z_1:=g(u-2v)/f,\quad z_2:=g(2u-v)/f.
+\]
+Both $z_i$ are integers since $f\mid3$ and $f\mid u+v$. With $\Delta=u^2-v^2=fM$ we have
+\[
+ dF=u^2P_0-z_1^2,\qquad dG=v^2P_0-z_2^2,\qquad
+ uz_2+vz_1=2g\Delta/f=d.
+\]
+Use \eqref{eq:gram} at step $d$ with $V=(u,-z_1)$ and $W=(v,z_2)$. It gives
+\[
+ FG+P_0=R^2,\qquad R:=uvX+c,\qquad c:=\frac{buv+z_1z_2}{d}.
+\]
+The rational number $c$ is integral because $c^2=BD+b$. Define $H_\pm$ by \eqref{eq:complete}. The four edges joining $F,G$ to $H_\pm$ have the roots in Figure~\ref{fig:pairs}. For the last edge write $K:=B-D$. Subtracting the formulas for $T,U$ gives $\Delta(b\Delta-2m_0K)=-3m_0^2$. Hence
+\begin{align*}
+ H_-H_++P_0&=(F-G)^2-3P_0\\
+ &=\big(\Delta X+K-3m_0/\Delta\big)^2
+  =\big(\Delta X+K-eg\big)^2.
+\end{align*}
+
+All four slopes $u^2,v^2,(u-v)^2,(u+v)^2$ are positive. We have $F\ne G$ and $H_-\ne H_+$. If $H_\pm=G$, then $F=\mp2R$, forcing $u^2c-Buv=0$. This contradicts \eqref{eq:positive}, since $T=z_1^2>0$ by $u\ne2v$. Similarly $H_\pm=F$ contradicts $U=z_2^2>0$. This verifies distinctness even when two slopes agree. Since $\gcd(u,v)=1$, the quadruple is canonical at step $d$. Replace $X$ by $(a/d)X$ in all members and roots. The ratio is integral and the content becomes $|a|/d$.
+
+To see that the constructions are inverse, first normalise the signs and divide out the content. The base pair is unique by Proposition~\ref{prop:base}, and $A>C$ recovers its order. In the constructed solution $\Delta^2T=m_0^2(u-2v)^2$, so \eqref{eq:signed} recovers $\rho=uv$, including its sign. Thus $u=\sqrt A$ and $v=\rho/u$ are determined. By coprimality the remaining parameters are
+\[
+ \begin{aligned}
+ M&=\gcd(m_0,\Delta),&g&=m_0/M,&f&=\Delta/M,\\
+ k&=\gcd(u-v,u+v),&s&=(u-v)/k,&t&=(u+v)/(fk).
+ \end{aligned}
+\]
+In the opposite direction, \eqref{eq:BD} recovers the two original constant terms, \eqref{eq:coeff} forces $c=(AD+CB+d)/(2\rho)$, and \eqref{eq:complete} recovers the last two members.
+\end{proof}
+
+\begin{example}\label{ex:slope}
+At $(a,b)=(6,1)$ take $g=f=k=t=1$ and $s=3$. Then $x=0$, $y=-8$, $r=3$, $u=2$, $v=-1$. Formulas \eqref{eq:BD} and \eqref{eq:complete} give
+\[
+ F=4X-2,\quad G=X-4,\quad R=-2X+3,\quad H_-=9X-12,\quad H_+=X.
+\]
+Here $G$ and $H_+$ have the same slope. Excluding $u=-2v$ would lose this canonical class.
+\end{example}
+
+\section{One test per row}\label{sec:decision}
+The split must allocate the prime powers of $st$ between two coprime factors. The only obstruction beyond divisibility and parity is that one orientation of the prime $3$ can give two equal members.
+
+\begin{theorem}\label{thm:class}\classification\end{theorem}
+\begin{proof}
+Section~\ref{sec:structure} settles the constant and odd steps. Suppose $|a|=2m>0$ and fix a retained row. For a prescribed positive divisor $N$ of $r$, positive coprime $s,t$ with $st=N$, $s\mid x$ and $t\mid y$ exist if and only if $N\mid\lcm(x,y)$. Indeed, assign each prime power $p^j\parallel N$ in full to a side it divides. If either input is zero all prime powers can go to that side. The converse follows from coprimality. If $f=3$ then $3\nmid x$ since $3\nmid gk$, so $\gcd(s,ft)=1$ follows as well.
+
+Under this coprimality $s=ft$ forces $s=t=f=1$, and $ft=3s$ forces $s=1$ and $ft=3$. Together the exclusions rule out exactly $s=t=1$ and $(f,s,t)=(1,1,3)$. Thus $N=1$ is forbidden. When $f=1$ and $N=3$, the orientation $(3,1)$ works precisely if $3\mid x$. This proves \eqref{eq:fits} for a prescribed $N\mid r$.
+
+For canonical classes $N=r$ is forced. For ordinary classes any admissible product divides the candidate in \eqref{eq:max}. If some product works, the candidate is greater than one, has the required parity and divides $L$. If the candidate equals $3$, its only divisor greater than one is $3$ itself, so the orientation condition is preserved. Conversely, a passing candidate gives a split. Theorem~\ref{thm:bij} completes the proof.
+\end{proof}
+
+\begin{example}\label{ex:28}
+For $28X+11$, only $g=1$, $k=1$ are possible. The two rows give
+\[
+\begin{array}{c|rrrr|rr}
+ f & r&x&y&L&N\ (\text{ordinary})&N\ (\text{canonical})\\ \hline
+ 1&14&10&2&10&1&14\\
+ 3&14&98&10&490&7&14
+\end{array}
+\]
+Only the second ordinary row passes. Its split $(s,t)=(7,1)$ gives $(u,v)=(5,-2)$, $d=14$, $(z_1,z_2)=(3,4)$ and
+\[
+ B=\frac{11\cdot25-9}{14}=19,\qquad D=\frac{11\cdot4-16}{14}=2,\qquad
+ c=\frac{-110+12}{14}=-7.
+\]
+After replacing $X$ by $2X$ the quadruple in the order $F,G,H_-,H_+$ is
+\[
+ (50X+19,\ 8X+2,\ 98X+35,\ 18X+7).
+\]
+In the order $12,13,14,23,24,34$, the six roots are
+\[
+ -20X-7,\quad 70X+26,\quad 30X+12,\quad 28X+9,\quad -12X-5,\quad 42X+16.
+\]
+The split is unique: $7\nmid10$. Thus every quadruple for this parameter is equivalent to the one obtained by doubling the variable in Dujella's example.
+\end{example}
+
+\begin{example}\label{ex:3}
+For $6X+9$, $g=3$ gives $r=1$. At $g=1$ only $k=1$ is possible. The row $f=3$ gives $(x,y)=(80,8)$ and $N=1$. The row $f=1$ gives $(x,y)=(8,0)$ and $N=3$. Although $3\mid\lcm(8,0)$, the only possible allocation is $(s,t)=(1,3)$, which gives $u=2v$. Hence even ordinary existence fails. This is why \eqref{eq:fits} tests the orientation of $3$.
+\end{example}
+
+\section{Coprime offsets and the converse question}\label{sec:consequences}
+For a coprime offset the two numerators in a row have no common odd prime factor. This removes the choice of which side receives each prime power. Put
+\[
+ P_1(b):=(b-1)(b-9),\quad P_3(b):=(9b-1)(b-1),\quad W(b):=(b-1)(b-9)(9b-1),
+\]
+and put $D(m):=m$ for odd $m$ and $D(m):=16m$ for even $m$.
+
+\begin{corollary}\label{cor:coprime}
+Let $m>0$ and $\gcd(2m,b)=1$. Then $\Qc(2m,b)$ holds if and only if
+\begin{equation}\label{eq:canonical}
+ m>1,\qquad (m\text{ odd or }8\mid m),\qquad
+ \big(D(m)\mid P_1(b)\ \text{or}\ D(m)\mid P_3(b)\big).
+\end{equation}
+Ordinary existence $Q(2m,b)$ is equivalent to
+\begin{equation}\label{eq:ordinary}
+ \gcd(m,W(b))\text{ having an odd prime divisor},\quad\text{or}\quad
+ (8\mid m\ \text{and}\ 8\mid b-1).
+\end{equation}
+\end{corollary}
+\begin{proof}
+Here $g=1$ and $b$ is odd. For $f\in\{1,3\}$ put $X_f:=f^2b-1$ and $Y_f:=b-(4-f)^2$. The two relations
+\[
+ X_fY_f=P_f(b),\qquad X_f-f^2Y_f=8
+\]
+control all the allocations. For a canonical split with $k=1$ we have $m=st$ odd and $m>1$. Each prime power of $m$ must divide exactly one of $X_f,Y_f$ if $m\mid P_f(b)$. For $f=1,m=3$ the forbidden allocation $3\mid b-9$ would contradict coprimality. Thus the divisibility gives a unique split.
+
+For $k=2$ we have $m=4st$ and $8\mid m$. A split implies $16m\mid P_f(b)$, since $8s\mid X_f$ and $8t\mid Y_f$. Conversely, suppose $8\mid m$ and $16m\mid P_f(b)$. If one of $X_f,Y_f$ is not divisible by $8$, they have the same valuation at $2$, at most two, which is impossible. After division by $8$ the two numbers are coprime and of opposite parity. The divisibility $m/4\mid (X_f/8)(Y_f/8)$ again gives a unique split. This proves \eqref{eq:canonical}.
+
+By removal of content, $Q(2m,b)$ holds precisely when $\Qc(2d,b)$ holds for some positive $d\mid m$. An odd such $d$ supplies an odd prime divisor of $\gcd(m,W(b))$, and any such prime itself works as $d$. An even such $d$ forces $8\mid m$ and $8\mid b-1$. Conversely, if $b=1+8t$ then $P_1(b)=64t(t-1)$ is a multiple of $128$. Hence $d=8$ works whenever $8\mid m$.
+\end{proof}
+
+\begin{corollary}\label{cor:prime}
+For every prime $p\ge5$ and every integer $b$,
+\[
+ Q(2p,b)\iff\Qc(2p,b)\iff b\text{ is odd and }p\mid W(b).
+\]
+In particular $25$ is a coprime square offset failing both tests for every prime $p\ge11$.
+\end{corollary}
+\begin{proof}
+A row with $g=p$ would have $r=1$. Thus $g=k=1$, $b$ is odd and the only possible product is $N=p$. Such a product works precisely when $p$ divides one of $b-1,b-9,9b-1$. Finally $W(25)=2^{12}\cdot3\cdot7$.
+\end{proof}
+
+\subsection*{When do all unit squares work?}
+Recall from Section~\ref{sec:intro} that $U$ and $U_{\mathrm c}$ quantify over all unit squares modulo $2m$. In particular, the quadruple may depend on the offset.
+
+\begin{theorem}\label{thm:units}\unitsresult\end{theorem}
+\begin{proof}
+The unit squares modulo $3,5,7$ are respectively $\{1\}$, $\{1,4\}$ and $\{1,2,4\}$. In each modulus every listed residue annihilates $W$. Also, an odd square is $1$ modulo $8$. This proves sufficiency for $U(m)$ by \eqref{eq:ordinary}. If none of $3,5,7,8$ divides $m$, then $25$ is a unit square and the factorisation of $W(25)$ shows that it fails \eqref{eq:ordinary}.
+
+For $U_{\mathrm c}(m)$, suppose first that $m>1$, $m\mid840$ and $m$ is odd or divisible by $8$. All unit squares modulo $3$ or $5$ annihilate both $P_1$ and $P_3$. Modulo $7$ each annihilates at least one of them. If $8\mid m$, write $b=1+8t$. The products are $64t(t-1)$ and $64t(1+9t)$, both divisible by $128$. Since the odd part of $m$ divides $105$, only the prime $7$ can dictate which of the two products to use in \eqref{eq:canonical}.
+
+Conversely, assume $U_{\mathrm c}(m)$. Taking $b=1$ forces $m>1$ and $m$ odd or divisible by $8$. For every $d\mid m$, $d>0$, a unit $x$ modulo $d$ lifts to a unit $z$ modulo $2m$: impose $z\equiv x\pmod d$ and $z\equiv1\pmod p$ for each prime $p\mid2m$ that does not divide $d$. The Chinese remainder theorem gives $z$. Applying \eqref{eq:canonical} to $b=z^2$ yields
+\begin{equation}\label{eq:localtest}
+ d\mid P_1(x^2)\quad\text{or}\quad d\mid P_3(x^2).
+\end{equation}
+If $25\mid m$, then $d=25$, $x=2$ would give $25\mid-15$ or $25\mid105$. If $16\mid m$, lift $x=7$ modulo $16$. Then $z^2\equiv17\pmod{32}$, so $b-1,b-9,9b-1$ have valuations $4,3,3$ at $2$. Neither product supplies the factor $256$ required by $16m$.
+
+Remove the possible factor $5$ from the odd part of $m$ and call the result $d$. It is prime to $5$. With $x=5$ in \eqref{eq:localtest}, the products are $384=2^7\cdot3$ and $5376=2^8\cdot3\cdot7$. Thus $d\mid21$ and $m\mid8\cdot5\cdot21=840$.
+\end{proof}
+
+There are exactly fifteen positive half-steps with the canonical property: the seven divisors of $105$ greater than one and eight times each divisor of $105$. For example $m=9$ gives $U(9)$ but not $U_{\mathrm c}(9)$. At $b=25$, both ordinary classes have content $3$: their splits $(g,f,k,s,t)$ are $(1,1,1,3,1)$ and $(1,3,1,1,3)$.
+
+\section{Counting the classes}\label{sec:count}
+Let $C(a,b)$ and $C_{\mathrm c}(a,b)$ count the classes of Definition~\ref{def:quad}, without and with the canonical condition, respectively. For $a=b=0$ even the canonical count is infinite: take $X,4X,9X,t^2X$ for integers $t\ge4$. Both counts vanish for odd $a$ and for $a=0$, $b\ne0$. We now fix $|a|=2m>0$. Unlike the decision test, the count must include all possible products $st$.
+
+For each retained row with $k=2$ and $r$ odd set both contributions to zero. For any other retained row and each $p^j\parallel r$ put $\alpha:=\min(j,v_p(x))$, $\beta:=\min(j,v_p(y))$, with $v_p(0):=\infty$. Write $[E]$ for the indicator of $E$. Define the two local weights by
+\[
+\begin{array}{c|cc}
+ &\text{ordinary}&\text{canonical}\\ \hline
+ p\text{ odd}&1+\alpha+\beta &[\alpha=j]+[\beta=j]\\
+ p=2,\ k=1&1&0\\
+ p=2,\ k=2&\alpha+\beta &[\alpha=j]+[\beta=j].
+\end{array}
+\]
+The contribution is the product of the weights in its column (empty product one), minus the following correction when $k=1$:
+\[
+\begin{cases}
+ 1+[f=1,\ 3\mid y,\ 3\mid r]&\text{ordinary},\\
+ [r=1]+[f=1,\ 3\mid y,\ r=3]&\text{canonical}.
+\end{cases}
+\]
+\begin{theorem}\label{thm:count}
+The sums of the ordinary and canonical contributions over retained rows are $C(a,b)$ and $C_{\mathrm c}(a,b)$, respectively.
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{thm:bij} we need only count splits. A prime can occur on at most one side. The positive exponents allowed in $s$ are $1,\dots,\alpha$ and those in $t$ are $1,\dots,\beta$. An ordinary split may omit the prime, whereas a canonical split must use exponent $j$. For $p=2$ the parity condition forces omission if $k=1$ and forbids it if $k=2$. These choices are independent, since $3\nmid s$ is automatic for $f=3$.
+
+The product still counts $(1,1)$ when $k=1$ and, in the canonical case, $r=1$. The only other forbidden split is $(1,3)$ for $f=1$. It requires $k=1$, $3\mid y$, and either $3\mid r$ for ordinary existence or $r=3$ for canonical existence. Subtracting gives the formula.
+\end{proof}
+
+Content gives a second way to count:
+\[
+ C(2m,b)=\sum_{d\mid m,\ d>0}C_{\mathrm c}(2d,b).
+\]
+Indeed, the term indexed by $d$ counts exactly the classes of content $m/d$. When $\gcd(2m,b)=1$, Corollary~\ref{cor:coprime} gives at most one canonical split for each $f$, and Theorem~\ref{thm:bij} distinguishes the two values of $f$. Consequently
+\[
+ C_{\mathrm c}(2m,b)=\sum_{f\in\{1,3\}}[m>1,\ (m\text{ odd or }8\mid m),\ D(m)\mid P_f(b)].
+\]
+For instance $(a,b)=(6,1)$ has two canonical classes. For $(54,27)$ coprimality fails. The rows $(g,f,k)=(1,1,1),(3,1,1),(9,1,1)$ give respectively one, two and one ordinary classes, of which zero, one and one are canonical.
+
+\section{What Dujella's formulas generate}\label{sec:families}
+The classification gives two ways of comparing an arbitrary solution with the earlier constructions. Over $\Q$ a single family recovers the solution itself. If only existence is at issue, five integral templates suffice. The second assertion need not preserve the content or the class of a given solution.
+
+\subsection*{One rational family for all the classes}
+Write Dujella's family \cite[(23)]{D93}, with the parameter as in \cite[(9)]{D96}, as
+\begin{equation}\label{eq:family}
+ \mathcal D(t,Z):=\big(Z,\ t^2Z+2t-2,\ (t+1)^2Z+2t+4,\ (2t+1)^2Z+8t+4\big).
+\end{equation}
+Its additive polynomial is $2(2t+1)Z+9$.
+
+\begin{proposition}\label{prop:rational}
+For $a\ne0$, every class for $P=aX+b$ has a representative of the form $\lambda\mathcal D(t,Z)$, where $\lambda,t\in\Q$, $\lambda>0$, $Z\in\Q[X]$ is linear and
+\[
+ P=\lambda^2\big(2(2t+1)Z+9\big).
+\]
+\end{proposition}
+\begin{proof}
+As before take $P=nX+b$ and positive slopes. Use the base pair $F,G$ of Proposition~\ref{prop:base}, ordered by slopes $A>C$. Take the root $Y$ of $(F-G)^2-3P$ with slope $A-C$. Then $F-G-Y$ is constant and
+\[
+ (F-G-Y)(F-G+Y)=3P.
+\]
+Put $\lambda:=n/(2(A-C))$. Comparing slopes gives $F-G-Y=3\lambda$, whence
+\[
+ P=2\lambda(F-G)-3\lambda^2,\qquad
+ R^2-\lambda^2=(G+2\lambda)(F-2\lambda).
+\]
+At the rational zero of $G+2\lambda$ choose the sign of $R$ so that $R=\lambda$. This can only interchange $H_-$ and $H_+$. Thus $R=w(G+2\lambda)+\lambda$ for some $w\in\Q$ with $w^2=A/C>1$. Cancel $G+2\lambda$ to get
+\begin{align*}
+ F&=w^2G+2\lambda(w^2+w+1),\\
+ H_-&=(w-1)^2G+2\lambda w(w-1),\\
+ H_+&=(w+1)^2G+2\lambda(w+1)(w+2),\\
+ P&=2\lambda(w^2-1)G+\lambda^2(2w+1)^2.
+\end{align*}
+This is \cite[(13)]{D96} with variable $G/\lambda$ and common scale $\lambda$. Put $t:=-1/(w+1)$ and $Z:=H_+/\lambda$. Substitution in \eqref{eq:family} gives
+\[
+ (H_+,G,F,H_-)=\lambda\mathcal D(t,Z),\qquad
+ P=\lambda^2\big(2(2t+1)Z+9\big).
+\]
+If the original step was negative, replace $X$ by $-X$ in $Z$.
+\end{proof}
+
+For example, $t=1/4$, $Z=48X+24$ and $\lambda=1/3$ give the quadruple $16X+8,X,25X+14,36X+20$ for $16X+9$. Arbitrary rational parameters do not guarantee integrality, distinctness or the prescribed content. The arithmetic in Section~\ref{sec:arith} is what enforces these conditions.
+
+\subsection*{An ordinary criterion using only congruences}
+We next remove $f,k$ and the split from the ordinary question. The modulus $9$ in the third alternative below is essential: $6X+9$ from Example~\ref{ex:3} would pass if it were replaced throughout by $3$.
+
+\begin{theorem}\label{thm:cover}
+Let $|a|=2m>0$. Then $Q(a,b)$ holds if and only if some positive divisor $g$ of $\gcd(m,b)$, with $h:=b/g$ and $l:=m/g$, satisfies $h\equiv g\pmod2$ and at least one of the following:
+\begin{equation}\label{eq:cover}
+\begin{array}{rl}
+ \mathrm{(i)} &8\mid l,\qquad h\equiv g\text{ or }9g\pmod{16};\\
+ \mathrm{(ii)} &3\mid l,\qquad 3\mid h-g;\\
+ \mathrm{(iii)} &9\mid l,\qquad 9\mid h;\\
+ \mathrm{(iv)} &p\mid l,\qquad p\mid(h-g)(h-9g)(9h-g)\quad\text{for some prime }p\ge5.
+\end{array}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Take a passing ordinary row. If $k=2$, then $N$ is even and $4N\mid l$, so $8\mid l$. At least one of $x,y$ is even, including the case where it vanishes. Using $9^2\equiv1\pmod{16}$ in \eqref{eq:xy} gives (i) for either $f$.
+
+For $k=1$ the odd integer $N>1$ divides $l$. Any prime $p\ge5$ dividing $N$ divides $x$ or $y$, giving (iv). Otherwise $N$ is a power of $3$. If $3\mid h-g$ we have (ii). If not, $f=3$ is impossible since then $3\nmid g$, $x=9h-g$ and $y=h-g$. Thus $f=1$, $3\nmid x$, and \eqref{eq:fits} excludes $N=3$. Hence $9\mid N$ and $9\mid y=h-9g$, giving (iii).
+
+For sufficiency we give an explicit construction from the earlier formulas. Suppose that $P_i(T)$ form a quadruple for $AT+c$ and that $Ag\mid a$, $A\mid h-gc$. Put
+\begin{equation}\label{eq:transfer}
+ d:=\frac{a}{Ag},\qquad w:=\frac{h-gc}{A},\qquad
+ F_i(X):=gP_i\left(\frac{dX+w}{g}\right).
+\end{equation}
+The transformation sends any $sT+r$ to $sdX+sw+gr$, so all four members and all six transformed roots have integral coefficients. The additive polynomial becomes $AgdX+Agw+g^2c=aX+b$. Since $d\ne0$, degrees and distinctness are preserved.
+
+For (i) use the appropriate example from \cite[\S6]{D93}:
+\[
+\begin{array}{c|llll}
+ 16T+1 &4T&25T+1&49T+3&144T+8\\
+ 16T+9 &T&16T+8&25T+14&36T+20.
+\end{array}
+\]
+For the other alternatives take the following templates, with integer parameter $v$. The first is $\mathcal D(v,T)$. The next two, in order, are
+\begin{align*}
+ &\big(T,\ (3v+1)^2T+2v,\ (3v+2)^2T+2v+2,\ 9(2v+1)^2T+8v+4\big),\\[2pt]
+ &\big(9T+4(3v-1),\ (3v-2)^2T+2(v-1)(6v^2-4v+1),\\
+ &\hspace{14mm}(3v+1)^2T+2v(6v^2+2v-1),\ (6v-1)^2T+4v(2v-1)(6v-1)\big).
+\end{align*}
+Their parameters $(A,c)$, including that of the first template, are
+\[
+ \begin{array}{c|cc}
+ \text{formula in \cite{D96}}& A & c \\ \hline
+ (9)&2(2v+1)&9\\
+ (10)&2(2v+1)&1\\
+ (11)&2(6v-1)&(4v-1)^2.
+ \end{array}
+\]
+These are polynomial identities, so negative $v$ is allowed. For a direct check, on each pair $(sT+r,s'T+r')$ choose a polynomial $j$ with $j^2=ss'$. Expansion gives $(sr'+s'r+A)^2=4ss'(rr'+c)$. At the parameters used below $ss'$ is a nonzero integer square, so $(sr'+s'r+A)/(2j)$ is an integer and supplies the constant term of the root.
+
+For (ii) take (10) with $v=1$, and for (iii) take (9) with $v=4$. For (iv), if $p\mid h-g$ or $p\mid h-9g$, take respectively (10) or (9) with $v=(p-1)/2$. If $p\mid9h-g$, take (11) with $6v-1=\pm p$, choosing the sign that gives an integer. Then
+\[
+ 9(4v-1)^2-1=8(3v-1)(6v-1)
+\]
+implies $p\mid h-g(4v-1)^2$. In each case $Ag\mid a$, and $h\equiv g\pmod2$ supplies the remaining factor $2$ in $A\mid h-gc$.
+
+For (9), (10) and (11), respectively, the integer parameters at which a slope is zero or two slopes agree are $\{-2,-1,0,1\}$, $\{-1,0\}$ and $\{0\}$, by comparing the squares in the formulas. All our choices avoid these values. Thus \eqref{eq:transfer} gives a quadruple in every case.
+\end{proof}
+
+In \eqref{eq:transfer} every slope is divisible by $d$. This explains why the five templates decide ordinary existence without deciding canonical existence at the same step. In contrast, Proposition~\ref{prop:rational} retains all four original members.
+
+\section{Scope of the formal verification}\label{sec:formal}
+The proof of Theorem~\ref{thm:class} in Lean is stated in \texttt{DTotal.lean} as \texttt{PaperCheck.dujella\_total}. Its inputs are arbitrary integers $a,b$ and a Boolean $c$. The statement is an equivalence. On the left, \texttt{totalCheck} returns true. On the right, four polynomials in $\Z[X]$ have degree one, satisfy all six pairwise inequalities and admit six polynomial square roots as in \eqref{eq:pairs}. When $c$ is true, every common divisor of $a$ and the four linear coefficients must divide $1$. Neither the sign of $a$ nor coprimality of the inputs is assumed.
+
+The coprime and prime cases are in \texttt{DClosedAnswer}, \texttt{DOrdinary} and \texttt{DPrimeAnswer}. Theorem~\ref{thm:units} appears as \texttt{PaperCheck.unit\_square\_converses} in \texttt{DUnitAnswer}. The formalisation quantifies over all integer offsets in the specified congruence classes. In Appendices~\ref{sec:windows} and~\ref{sec:distribution}, the formal results include \eqref{eq:freq}, Theorem~\ref{thm:prefix}, the tail counts, the possible values of the first missing root and the moment formula \eqref{eq:moment}. The relevant modules are \texttt{DUnitFrequency}, \texttt{DSquareWindow}, \texttt{DGapExact}, \texttt{DGapTail}, \texttt{DGapMax}, \texttt{DRootSpectrum}, \texttt{DDistribution} and \texttt{DMoment}.
+
+The development at revision \texttt{212c154eaf6b} was built with Lean~4.34.1 and prebuilt library dependencies (Mathlib revision \texttt{d13f23b723b8}). Its combined environment was replayed with \texttt{leanchecker} and Lean4Lean. The axiom reports for the two main decision statements list only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+
+The full bijection of Theorem~\ref{thm:bij}, the count in Theorem~\ref{thm:count}, the comparison with Dujella's formulas in Section~\ref{sec:families}, Theorem~\ref{thm:mean} and Appendices~\ref{sec:chain} and~\ref{sec:density} are proved on paper. The numerical enclosure in Appendix~\ref{sec:density} also uses a finite integer calculation. The proof of the classification does not use any of the appendices. The supplementary files \texttt{examples.py} and \texttt{density.py} reproduce the examples and the density calculation, respectively. The Lean development is separate from these files.
+
+\appendix
+
+\section{The first missing square in the canonical problem}\label{sec:windows}
+Fix $m>0$. We now drop the coprimality condition on the offset. The quadruple may
+vary with the offset. Translating $X$ by an integer preserves the slopes
+and the six identities, so either version of existence depends only on
+$b\bmod 2m$. In particular, testing all square residues is equivalent
+to testing integer squares. Every residue represented by a square has a
+strictly positive representative for its root.
+
+\subsection*{Unit squares versus unrestricted squares}
+For integers $N\ge0$ write $A(N):=\#\{1\le m\le N:U(m)\}$. By Theorem~\ref{thm:units} the period $840$
+contains $840-2\cdot4\cdot6\cdot7=504$ successes. More precisely,
+\begin{equation}\label{eq:freq}
+ -11\le 5A(N)-3N\le9,
+\end{equation}
+with equality on the left precisely for $N\equiv467\pmod{840}$ and on
+the right precisely for $N\equiv372\pmod{840}$. Indeed the middle
+expression is periodic. Starting at zero, for $j=1,\ldots,839$ add 2
+if $3,5,7$ or $8$ divides $j$, and subtract 3 otherwise. This finite
+calculation gives the stated extrema; it is also checked in
+\texttt{DUnitFrequency}. In particular the density is $3/5$.
+
+In contrast, no $m>0$ works canonically for all square residues. To see
+this, \eqref{eq:canonical} gives
+\[
+ \Qc(2m,1)\iff m>1\text{ and }(m\text{ odd or }8\mid m).
+\]
+At $b=4$, the conditions $gh=4$, $h\equiv g\pmod 2$ force $g=h=2$.
+For $k=1$ the canonical equation $m=gk^2st$ would give $m$ twice an
+odd number; for $k=2$ it gives $16\mid m$. Thus success at both 1 and
+4 forces $16\mid m$, incompatible with $U_{\rm c}(m)$ by
+Theorem~\ref{thm:units}.
+
+\begin{definition}
+We call the first positive root whose square fails the canonical test the \emph{first missing root} and write
+\[
+ H(m):=\min\{z\ge1:\neg\Qc(2m,z^2)\}\quad(m\ge1).
+\]
+
+\end{definition}
+
+\begin{lemma}\label{lem:rootconstruct}
+For $z\ge1$, the condition $8z\mid3m$ implies $\Qc(2m,z^2)$.
+In particular $H(m)>2$ if and only if $16\mid m$.
+\end{lemma}
+\begin{proof}
+When $3\nmid z$, write $m=8zv$ and use the split
+$(g,h,f,k,s,t)=(z,z,1,2,2v,1)$. When $z=3d$, write $m=8dv$ and
+use $(d,9d,1,2,1,2v)$. In each case one numerator in \eqref{eq:xy}
+vanishes and the other is a multiple of 8; the nonzero numerator is
+assigned the factor 1. Both splits satisfy \eqref{eq:split} with $st=r$.
+Apply these constructions to the first two roots and use the preceding
+necessity argument.
+\end{proof}
+
+No bounded set of offsets can detect failure uniformly in $m$, even if
+one tests all square residues in that set. For integers $B,J\ge0$, put
+$m=128(B!)^2(J+1)>J$. At zero use $(16v,0,1,2,2,1)$ with $v=m/128$.
+For $0<|b|\le B$ and $b\equiv x^2\pmod{2m}$ we have $4b^2\mid b-x^2$.
+Hence $x^2=b(1-4bt)$ for an integer $t$. These coprime factors have
+square absolute values. The second is $1\bmod4$, so it is a positive
+square and $b=z^2$ with $z>0$. Now $8z\mid m$, and the lemma applies.
+
+\subsection*{The four exceptions}
+\begin{theorem}\label{thm:prefix}
+Let $m>0$ and $T\ge2$ be integers. Then $H(m)>T$ if and only if either
+\begin{equation}\label{eq:prefix}
+ 8z\mid3m\qquad(1\le z\le T),
+\end{equation}
+or $(m,T)$ is one of
+\[
+ (1120,8),\quad(3360,8),\quad(3360,9),\quad(3360,10).
+\]
+All four pairs fail \eqref{eq:prefix}.
+\end{theorem}
+\begin{proof}
+Suppose $H(m)>T$ and \eqref{eq:prefix} fails. By Lemma~\ref{lem:rootconstruct},
+$16\mid m$. Let $q$ be the least positive integer not dividing $3m/8$.
+Then $3\le q\le T$ and $q$ is a prime power: otherwise, all its maximal
+prime-power factors would be smaller and their product would divide
+$3m/8$. As $q<H(m)$ there is a canonical split with
+\begin{equation}\label{eq:gap}
+ gh=q^2,\qquad m=gk^2st,\qquad k^3s\mid f^2h-g,\qquad k^3t\mid h-e^2g.
+\end{equation}
+Here $g,h,s,t>0$, $f\in\{1,3\}$, $e=4-f$, $k\in\{1,2\}$,
+$h\equiv g\pmod2$, $\gcd(s,t)=1$ and $st\equiv k\pmod2$, by
+Theorem~\ref{thm:bij}.
+
+\smallskip\noindent\emph{Odd $q$.}
+Here $g$ is odd and $m$ even, so $k=2$. Then $8g\mid m$ and $q\nmid3g$.
+Since $g\mid q^2$ and $q$ is a prime power, it follows that $g\mid q$.
+Write $q=gd$; then $h=gd^2$ and $d>3$ since $d$ is odd and $d\nmid3$.
+Let $P$ be the largest power of two below $q$, so $q\le2P$.
+From $8P\mid3m$ we have $2P\mid st$; hence $2P$ divides $s$ or $t$.
+Cancel the odd factor $g$ in \eqref{eq:gap} to obtain
+\[
+ 16P\mid (fd)^2-1\qquad\text{or}\qquad 16P\mid d^2-e^2.
+\]
+For odd $x>y>0$ with $16P\mid x^2-y^2$, one of $(x+y)/2,(x-y)/2$
+is odd; the other is divisible by $4P$, so $x+y\ge8P$. Here both
+$fd+1$ and $d+e$ are strictly less than $8P$, a contradiction.
+
+\smallskip\noindent\emph{Even $q$.}
+Now $q$ is a power of two, $q\ge4$. The tests at $q/2$ and $q$ give
+$m=4qu$ with $u$ odd. In particular
+\begin{equation}\label{eq:oddtest}
+ z\mid3u\qquad(1\le z<q,\ z\text{ odd}).
+\end{equation}
+If $k=1$, then $st$ is odd and $g\mid q^2$ is a power of two. Thus
+$g=4q$, $h=q/4$ and $st=u$. Since $h$ must be even, $8\mid q$.
+Multiplying the divisibilities in \eqref{eq:gap} and cancelling $h^2$
+gives
+\[
+ u\mid(f^2-16)(1-16e^2)=
+ \begin{cases}2145&f=1,\\105&f=3.\end{cases}
+\]
+The tests at 5 and 7 force $35\mid u$, so $u=35$ or $105$. If $q>8$
+then $q\ge16$ and the test at 11 is impossible. Hence $q=8$ and
+$m=1120$ or $3360$.
+
+If $k=2$, then $gst=qu$. Again $g$ is a power of two; thus $q=gd$,
+$st=du$ with $d$ even, and $h=gd^2$. In particular $8\mid g$ since
+$8\mid g(f^2d^2-1)$, so $q\ge8d$. By \eqref{eq:gap},
+\[
+ u\mid F_f(d):=(f^2d^2-1)(d^2-e^2)
+\]
+after cancellation of powers of two. For $f=1$ take $z=2d+3$; for
+$f=3$ take $z=6d+1$. In either case $z$ is odd, less than $q$ and
+prime to 3 (recall that $d$ is a power of two). Hence $z\mid u$ by
+\eqref{eq:oddtest}. But
+\[
+ 16 F_1(d)\equiv-135\pmod{2d+3},\qquad
+ 144 F_3(d)\equiv105\pmod{6d+1}.
+\]
+The first would require $2d+3\mid5$, impossible since $2d+3\ge7$.
+The second would require $6d+1\mid35$, impossible for a divisor at
+least 13 congruent to 1 modulo 6.
+
+\smallskip\noindent\emph{Checking the exceptions.}
+For $z=8$ use $(g,h,f,k,s,t)=(32,2,3,1,7,5)$ or $(32,2,3,1,7,15)$,
+respectively. Indeed $x=-14$, $y=-30$. At $m=1120$, $8z\mid3m$ for $1\le z<8$.
+At $m=3360$ this divisibility holds for $1\le z\le10$ except at $z=8$.
+In particular 9 and 10 satisfy the individual test, but their prefixes
+still fail \eqref{eq:prefix} because $64\nmid3m$ in both examples. For $(m,b)=(1120,81),(3360,121)$,
+respectively, $\gcd(2m,b)=1$ and neither $P_1(b)$ nor $P_3(b)$ is
+divisible by $16m$. Corollary~\ref{cor:coprime} gives $H(1120)=9$
+and $H(3360)=11$. This proves necessity, and sufficiency now follows
+from these checks and Lemma~\ref{lem:rootconstruct}.
+\end{proof}
+
+\section{Distribution of the first missing root}\label{sec:distribution}
+Put $L_t:=\lcm(1,\ldots,t)$, $M_t:=8L_t/3$ for $t\ge3$, and write
+$[E]$ for the indicator of $E$. For integers $X\ge1$ define
+\[
+ B_t(X):=\#\{1\le m\le X:H(m)>t\},\qquad R(X):=\max_{1\le m\le X}H(m).
+\]
+\begin{theorem}\label{thm:tails}
+We have $B_0(X)=X$,
+$B_1(X)=\lfloor(X-1)/2\rfloor+\lfloor X/8\rfloor$,
+$B_2(X)=\lfloor X/16\rfloor$ and, for $t\ge3$,
+\begin{equation}\label{eq:tails}
+ B_t(X)=\lfloor X/M_t\rfloor+[t=8,\ X\ge1120]+[8\le t\le10,\ X\ge3360].
+\end{equation}
+In particular $\#\{1\le m\le X:H(m)=q\}=B_{q-1}(X)-B_q(X)$ for $q\ge1$.
+The possible values of $H$ are exactly $1,2$ and the prime powers at
+least $4$. Each occurs at arbitrarily large half-steps.
+\end{theorem}
+\begin{proof}
+The criterion at $b=1$ and Lemma~\ref{lem:rootconstruct} give the
+small tails. For $t\ge3$ condition
+\eqref{eq:prefix} is equivalent to $8L_t\mid3m$, or $M_t\mid m$.
+Theorem~\ref{thm:prefix} now gives \eqref{eq:tails}, with disjoint
+terms. When $16\mid m$ and $m\notin\{1120,3360\}$, $H(m)$ is the
+least positive integer not dividing $3m/8$. This is a prime power
+and is not 3. The exceptional values 9 and 11 are also prime powers.
+
+Conversely let $q=p^j\ge4$, where $p$ is prime and $j\ge1$. For any
+$n>3360$ with $p\nmid n$, take $m=M_{q-1}n$. Then $16\mid m$ and
+$3m/8=L_{q-1}n$ is divisible by all smaller positive integers but not
+by $q$: the exponent of $p$ in $L_{q-1}$ is $j-1$. Thus $H(m)=q$.
+Finally $m=8n+2$ and $m=2n+3$ give 1 and 2 respectively for $n\ge0$.
+\end{proof}
+
+The first $X$ with $R(X)>t$ equals $1,3,16$ at $t=0,1,2$, respectively.
+For $t\ge3$ it is $M_t$, except that it is $1120$ at $t=8$ and $3360$
+at $t=9,10$. In particular, for all $t\ge11$,
+\begin{equation}\label{eq:maximum}
+ R(X)>t\quad\Longleftrightarrow\quad X\ge M_t.
+\end{equation}
+For example, the least half-step with $H(m)>11$ is $M_{11}=73920$.
+
+\subsection*{The exact first moment}
+Let $S(X):=\sum_{m=1}^X H(m)$. For $U\ge R(X)$, summing over pairs
+$(m,t)$ with $1\le m\le X$ and $0\le t<H(m)$ gives
+$S(X)=\sum_{0\le t<U}B_t(X)$. Thus, for $U\ge\max(11,R(X))$,
+\begin{equation}\label{eq:moment}
+\begin{aligned}
+ S(X)={}&X+\left\lfloor\frac{X-1}{2}\right\rfloor
+        +\left\lfloor\frac X8\right\rfloor+\left\lfloor\frac X{16}\right\rfloor\\
+ &+\sum_{3\le t<U}\left\lfloor\frac{X}{M_t}\right\rfloor
+      +[X\ge1120]+3[X\ge3360].
+\end{aligned}
+\end{equation}
+For instance $R(10^6)=16$ and $S(10^6)=1795416$.
+
+\subsection*{Growth and the error in the mean}
+The next result uses the prime number theorem. Define
+\[
+ C:=\frac{27}{16}+\sum_{t\ge3}\frac{1}{M_t}
+   =1.79541767106467495477\ldots .
+\]
+With $L_0=1$, the mean of the least positive nondivisor of an integer is
+$\ell_1=\sum_{t\ge0}1/L_t$; see Farhi~\cite[Corollary~2]{Farhi}.
+Since $L_0=L_1=1$ and $L_2=2$, we have $C=3/4+3\ell_1/8$.
+The decimal can be checked using only rational arithmetic. Indeed every
+$\binom{t}{j}$ divides $L_t$: in the factorial formula for its $p$-adic
+valuation each power $p^r\le t$ contributes zero or one. Summing the
+binomial coefficients gives $L_t\ge2^t/(t+1)$. The error on stopping the
+series at $N$ is thus at most $3(N+3)/(8\cdot2^N)$; taking $N=256$ suffices for the digits shown.
+
+\begin{theorem}\label{thm:mean}
+As $X\to\infty$ through integers,
+\[
+ R(X)\sim\log X,\qquad \limsup_{m\to\infty}\frac{H(m)}{\log m}=1,
+ \qquad S(X)=CX+O(\log X).
+\]
+The set of subsequential limits of $(CX-S(X))/\log X$ is exactly $[0,1]$.
+\end{theorem}
+\begin{proof}
+The prime number theorem in the form $\sum_{p\le t}\log p\sim t$
+\cite[p.~707, (VI)]{Zagier} gives
+\begin{equation}\label{eq:growth}
+ \log M_t=\log(8/3)+\sum_{p^j\le t,\ j\ge1}\log p\sim t,
+\end{equation}
+since the contribution of $j\ge2$ is at most $\sqrt{t}\log t$.
+For $r=R(X)\ge12$, \eqref{eq:maximum} gives $M_{r-1}\le X<M_r$.
+As $r\to\infty$ this proves the first assertion. Now $H(m)\le R(m)$,
+while $H(M_t)>t$ for $t\ge11$, giving the second assertion.
+
+Write $\{y\}=y-\lfloor y\rfloor$. Since $H(m)$ is a positive integer,
+$S(X)=\sum_{t\ge0}B_t(X)$. Theorem~\ref{thm:tails} gives
+\begin{equation}\label{eq:error}
+ CX-S(X)=\sum_{t\ge3}\{X/M_t\}+E(X),
+\end{equation}
+where
+\[
+ E(X)=\tfrac12+\{(X-1)/2\}+\{X/8\}+\{X/16\}
+       -[X\ge1120]-3[X\ge3360].
+\]
+In particular $|E(X)|<4$.
+
+For integers $T\ge3$ put $D_T=\sum_{t>T}M_T/M_t$. We claim that
+$D_T=o(T)$. Fix $\epsilon>0$ and choose $0<\delta<1$ with
+$(1-\delta)(1+\epsilon)>1$. As $M_t$ is nondecreasing, the terms with
+$T<t\le(1+\epsilon)T$ contribute at most $\epsilon T$. By
+\eqref{eq:growth} the rest contribute at most
+\[
+ \exp(T+o(T))\sum_{t>(1+\epsilon)T}e^{-(1-\delta)t}=o(1).
+\]
+Taking the upper limit after division by $T$, then letting
+$\epsilon\downarrow0$, proves the claim. Thus for $0\le Y\le M_T$,
+$\sum_{t>T}\{Y/M_t\}\le D_T$. With $r=R(X)$ and $X<M_r$ for large $X$,
+\[
+ -4\le CX-S(X)\le r-2+D_r+4.
+\]
+Since $r\sim\log X$, this gives the asserted error bound and places
+every subsequential limit in $[0,1]$.
+
+Fix $0<c<1$ and set $s=\lfloor(1-c)T\rfloor$, $X=M_T-M_s$ for $T$
+large enough that $s\ge3$. By \eqref{eq:growth},
+$M_s/M_T=\exp(-cT+o(T))$, so $X>0$ eventually and $\log X\sim T$.
+Since $M_t\mid M_{t+1}$ for $t\ge3$, the terms through $s$ vanish,
+whereas for $s<t\le T$ they equal $1-M_s/M_t$, even if $M_t=M_s$.
+Consequently
+\[
+ \left|CX-S(X)-(T-s)\right|\le 4+D_s+D_T=o(T).
+\]
+This gives the limit $c$. For $X=M_T$ the terms through $T$ vanish.
+For $X=M_T-1$ their sum is $T-2-\sum_{3\le t\le T}1/M_t=T+O(1)$.
+In both cases the remaining terms contribute at most $D_T=o(T)$ and
+$\log X\sim T$, giving $0$ and $1$, respectively. Each sequence of
+arguments tends to infinity, so a strictly increasing subsequence can
+be selected if necessary.
+\end{proof}
+
+\section{All square offsets without the canonical restriction}\label{sec:chain}
+For ordinary existence at all square offsets we may choose a different divisor of the original half-step for each root. Define
+\[
+ V(m):\quad Q(2m,z^2)\quad\text{for every }z\in\Z.
+\]
+For an odd prime $p$ write
+$\mathcal D_p(B):=\{\pm d\bmod p:d>0,\ d\mid B\}$, and say that $B$
+\emph{covers} $p$ if this set contains every nonzero residue modulo $p$.
+A multiple of $B$ covers every prime covered by $B$.
+
+\begin{theorem}\label{thm:chain}
+Let $m>0$ and $a=v_2(m)$. If $a=0$ then $V(m)$ fails; if $a\ge7$ then
+$V(m)$ holds. For $1\le a\le6$, start with $B$ as in the following table:
+\[
+\begin{array}{c|rrrrrr}
+ a&1&2&3&4&5&6\\ \hline
+ r_0&1&1&1&2&3&4\\
+ s_0&0&0&0&2&4&5\\
+ B&9&9&9&36&144&288
+\end{array}
+\]
+Repeatedly choose any as yet unused odd prime $p\mid m$ covered by $B$.
+If none is available, return no. If $p^2\mid m$, return yes. Otherwise
+mark $p$ used, replace $B$ by $pB$ and repeat. This algorithm returns
+yes exactly when $V(m)$ holds, independently of the choices.
+\end{theorem}
+\begin{proof}
+We use the ordinary test with an arbitrary admissible $N$, as justified
+in the proof of Theorem~\ref{thm:class}. Thus $N$ satisfies
+\eqref{eq:fits} and $gk^2N\mid m$. At an even root $z$, both $g,h$
+are even since $gh=z^2$ and their parities agree. This rules out $a=0$.
+If $a\ge3$, every odd root works with $g=f=1$, $k=N=2$ since
+$(z^2-1)/8$ and $(z^2-9)/8$ are consecutive integers. If $a=1,2$ then
+$k=2$ is impossible. For odd $w$ the rows at $w$ and $2w$ correspond
+by doubling $g,h,x,y$ and leaving $f,k,N$ unchanged. Indeed $N$ is odd,
+$g$ at $w$ is odd, and both $g,h$ at $2w$ have valuation one. All
+divisibilities, including the special test at $N=3$, are preserved in
+both directions. It therefore suffices to test the even roots.
+
+For even $z$, set $r=v_2(z)$ with $v_2(0)=\infty$. A passing row with $k=2$
+exists exactly when
+\begin{equation}\label{eq:chain2}
+ a\ge 3+\min(r,4).
+\end{equation}
+Indeed $8g\mid m$ and at least one of $x,y$ must be even. Both numerators
+in \eqref{eq:xy} are $h-g\bmod16$, since $g,h$ are even. Thus
+$h\equiv g\pmod{16}$. If $v_2(g)<4$, then $v_2(h)=v_2(g)=r$; otherwise
+$16\mid g,h$. Conversely take $g=2^{\min(r,4)}$, $f=1$, $k=N=2$.
+If $r<4$ the odd part of $z$ has square $1\bmod8$, so $16\mid h-g$;
+if $r\ge4$ then $16\mid g,h$. These rows work, proving \eqref{eq:chain2}
+and the assertion for $a\ge7$.
+
+Now $1\le a\le6$. Only even roots with $r\ge r_0=\max(1,a-2)$ remain.
+Set $s_0=\min(a-1,2r_0-2)$ and $B_0=9\cdot2^{s_0}$. Suppose the primes
+already used form a set $S$ with product $P$ and that $P\mid z$. They
+all occur to exponent one in $m$. At $k=1$ we can take
+\begin{equation}\label{eq:available}
+ g=2^{j+1}d,\qquad 0\le j\le s_0,\qquad d>0,\quad d\mid P.
+\end{equation}
+Indeed $g\mid m,z^2$ and $h=z^2/g$ is even. Let $p\ge5$ be an unused
+prime factor of $m$ with $p\nmid z$. Since $p\nmid g$, the choice $N=p$
+works for some $g$ in \eqref{eq:available} and some $f$ exactly when
+\begin{equation}\label{eq:covered}
+ 3z/2\bmod p\ \in\ \mathcal D_p(B_0P).
+\end{equation}
+To see this, $p\mid x$ or $p\mid y$ is equivalent to
+$z\equiv\pm g,\pm3g$ for $f=1$, and to $z\equiv\pm g/3,\pm g$ for $f=3$.
+Multiplication by $3/2$ gives the signed residues of $2^jd\lambda$ for
+$\lambda\in\{1,3,9\}$, precisely the signed divisors of $B_0P$ even
+when $3\mid P$. If $3\mid d$ precludes $f=3$ for $z\equiv\pm g/3$,
+replace $g$ by $g/3$ and take $f=1$ instead. If the unused prime is
+3 and $3\nmid z$, take $g=2,f=1,N=3$; then $3\mid x$. Finally, for
+any odd $p\mid z$ with $p^2\mid m$, take $g=2p,f=1,N=p$. Here $g\mid h$
+and $p\mid x$.
+
+If the algorithm returns yes, follow its choices for a fixed remaining
+root. At the first selected $p\nmid z$, the preceding paragraph produces
+a solution since $B=B_0P$ covers $p$. If every selected prime divides
+$z$, use the construction for the final squared prime. This proves
+sufficiency.
+
+Suppose instead that the algorithm stops with no. Use its final $S,P$,
+and for each unused odd $p\mid m$ choose a nonzero residue $u_p$ outside
+$\mathcal D_p(B_0P)$. Such a $p$ is at least 5, since every $B$ covers 3.
+By the Chinese remainder theorem choose one root satisfying
+\[
+ z\equiv2^{r_0}\pmod{2^{r_0+1}},\qquad z\equiv0\pmod P,\qquad
+ 3z\equiv2u_p\pmod p\quad(p\text{ unused}).
+\]
+Then \eqref{eq:chain2} fails. At $k=1$ the choices \eqref{eq:available}
+now exhaust all possible $g$: the unused primes do not divide $z$ and
+$1\le v_2(g)\le\min(a,2r_0-1)$. If an unused prime $p$ divided $N$,
+we could replace $N$ by $p$ and contradict \eqref{eq:covered}. If a
+used $p\ge5$ divided $N$, then $p\nmid g$ since $p^2\nmid m$, so $p\mid h$
+and neither $x$ nor $y$ would vanish modulo $p$. Only $N=3$ remains
+possible, since $N>1$ is odd and a used 3 occurs only once. But then
+$3\mid h$, $3\nmid g$. For $f=1$ the special requirement $3\mid x$
+fails, and for $f=3$ neither $x$ nor $y$ is divisible by 3. This excludes
+every row for the same root, proving necessity. Each run terminates,
+and the argument applies to every order of choices.
+\end{proof}
+
+For example, $18,50,98,128$ and all their multiples pass. A genuinely
+two-stage example is $1210=2\cdot5\cdot11^2$: initially 9 covers 5
+but not 11, while $45$ covers 11 (the divisors $1,3,5,9,15$ already
+represent all five sign classes). The algorithm uses no enumeration of
+roots modulo $2m$.
+
+\section{Length and density of ordinary covering chains}\label{sec:density}
+Write $\tau(B)$ for the number of positive divisors of $B$. A covered
+prime satisfies $p-1\le2\tau(B)$. Starting at $B_0$ and multiplying by $k$ primes, this implies
+\begin{equation}\label{eq:primebound}
+ p\le 2\tau(B_0)2^k+1,
+\end{equation}
+since each multiplication at most doubles the number of divisors.
+
+\begin{theorem}\label{thm:unbounded}
+The number of primes needed in a successful chain is unbounded, even
+when $v_2(m)=4$ and one minimizes over all orders of selection.
+The set of $m$ satisfying $V(m)$ is not eventually periodic.
+\end{theorem}
+\begin{proof}
+For a prime $p>7$ put $A_p=16\prod_{3\le q<p,\ q\text{ prime}}q$.
+Then $V(A_p)$ fails by Theorem~\ref{thm:chain}, since no odd prime
+square divides $A_p$. In contrast $V(A_pp^e)$ holds for every $e\ge2$.
+Indeed start at $B_0=36$ and select all odd primes through $p$ in
+increasing order. For $3,5,7$ this works already with 36: the positive
+divisors $1,2,3$ suffice up to sign. At any subsequent prime $q$,
+every nonzero residue is represented by a squarefree positive integer
+with prime factors at most $q$, by Booker and Pomerance
+\cite[Theorem~1]{BP}. None of those factors equals $q$; all smaller
+primes divide the current $B$, including 2. Thus the representative
+divides $B$. The last prime $p$ gives success. Conversely every
+successful ordering must reach $p$, the only possible squared prime.
+Taking $p>2\tau(36)2^k+1$ forces more than $k$ multiplications before
+success by \eqref{eq:primebound}.
+
+If $d\ge1$ were an eventual period, take $p$ so large that $A_p$ is
+beyond the initial segment and $p>d$. Some $e\ge2$ satisfies
+$p^e\equiv1\pmod d$, so $A_p$ and $A_pp^e$ would have to agree.
+\end{proof}
+
+\begin{theorem}\label{thm:density}
+The natural density $d(V)$ of positive half-steps satisfying $V(m)$
+exists. A finite calculation gives
+\[
+ 0.09085617<d(V)<0.09085663.
+\]
+\end{theorem}
+\begin{proof}
+Fix $1\le a=v_2(m)\le6$. In this stratum use the following deterministic
+version of Theorem~\ref{thm:chain}. Keep the product $P$ of primes
+selected with exponent one, initially 1, and a set $F$ of queried primes,
+initially empty. Query the least odd prime $p\notin F$ covered by
+$B=B_0P$, or declare failure if there is none. Add $p$ to $F$. The
+three continuations and their proportions are
+\[
+\begin{array}{c|c|c}
+ v_p(m)&\text{action}&\text{conditional proportion}\\ \hline
+ 0&\text{leave }P\text{ unchanged}&(p-1)/p\\
+ 1&\text{replace }P\text{ by }Pp&(p-1)/p^2\\
+ \ge2&\text{declare success}&1/p^2.
+\end{array}
+\]
+Here queries with answer zero merely skip nonfactors. Every finite
+history imposes congruence conditions modulo $2^{a+1}$ and $q^2$ for
+$q\in F$. Since the next prime is determined by that history and is
+new, the proportions follow from the Chinese remainder theorem.
+
+Stop at $k$ multiplications. The resulting tree is finite by
+\eqref{eq:primebound}, including all queries with answer zero. To reach
+the cutoff, $m$ must have at least $k$ different odd prime factors up
+to $Y=2\tau(B_0)2^k+1$. With $k$ fixed, their count is a periodic sum
+of independent indicators in the stratum. Its mean and variance satisfy
+\[
+ \mu=\sum_{3\le p\le Y}\frac1p
+ \le\sum_{3\le n\le Y,\ n\ \mathrm{odd}}\frac1n
+ \le\tfrac12 k\log2+O(1),\qquad \operatorname{Var}\le\mu,
+\]
+where $p$ ranges over primes. Chebyshev's inequality bounds the
+relative density reaching the cutoff by $\mu/(k-\mu)^2=O(1/k)$ for
+large $k$. Thus the finite success and failure densities leave a gap
+tending to zero. This proves existence; write $d_{B_0}$ for the
+conditional success density. Summing the weights $2^{-a-1}$ for exact
+valuations and using the two extreme cases of Theorem~\ref{thm:chain},
+\begin{equation}\label{eq:mix}
+ d(V)=\frac{1+56d_9+4d_{36}+2d_{144}+d_{288}}{128}.
+\end{equation}
+
+For the numerical bound stop instead as soon as $P>10^6$. This tree is
+finite since $P\ge3^k$ after $k$ multiplications. At an unresolved leaf
+any future success needs $q^2\mid m$ for an unqueried odd prime $q$.
+The proportion of successes relative to this leaf is bounded above by
+\begin{equation}\label{eq:fringe}
+ \sum_{\substack{3\le q\le K\\q\text{ prime},\ q\notin F}}
+     \frac1{q^2}+\frac1K,\qquad K=10000.
+\end{equation}
+Indeed, first take the union over unqueried primes through a fixed
+$J>K$ and use the finite conditional proportions. For the remainder,
+the number of $m\le X$ divisible by a square $q^2$ with $q>J$ is at
+most $X\sum_{n>J}n^{-2}\le X/J$. The leaf has positive density, so
+this remainder vanishes in relative upper density as $J\to\infty$.
+Now bound the sum over primes above $K$ by $1/K$.
+
+The accompanying \texttt{density.py}, run with \texttt{-{}-cap 1000000}, enumerates divisors in pairs,
+checks coverage up to \eqref{eq:primebound} using the actual divisor
+count, and checks that all queried primes are at most $K$. It propagates
+lower and upper masses by rounding each product down and up respectively
+on the grid $10^{-30}\Z$. At unresolved leaves it adds zero below and
+uses \eqref{eq:fringe} above, rounding each reciprocal square up before
+subtracting the rounded-down terms for queried primes. The following
+are outward enclosures of the results before mixing; the middle columns
+count calls at $P\le10^6$ and unresolved leaves.
+\[
+\begin{array}{r|r|r|cc}
+ B_0&\text{calls}&\text{leaves}&\text{lower}&\text{upper}\\ \hline
+ 9   &420 &3790   &0.1670473861&0.1670478727\\
+ 36  &3184&55305  &0.1796525492&0.1796555649\\
+ 144 &7572&182066 &0.1853304952&0.1853361880\\
+ 288 &9593&264476 &0.1856661121&0.1856729943
+\end{array}
+\]
+Substitution in \eqref{eq:mix} proves the stated bounds.
+\end{proof}
+
+\section*{Acknowledgements}
+\phantomsection\addcontentsline{toc}{section}{Acknowledgements}
+The author thanks the contributors to the \href{https://www.goldbach.tech/}{Goldbach Open Conjecture Platform} and the Zhihu AI4S Community. On a personal note, the author is grateful to Sowon, Yerin, Eunha, Yuju, SinB and Umji of GFRIEND for eleven years of companionship through their music.
+
+\phantomsection\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{10}
+\small\setlength{\itemsep}{3pt plus 1pt minus 1pt}
+\bibitem{BP} A. R. Booker and C. Pomerance, \href{https://doi.org/10.1090/proc/13576}{Squarefree smooth numbers and Euclidean prime generators}, \emph{Proc. Amer. Math. Soc.} \textbf{145} (2017), 5035--5042.
+\bibitem{D91} A. Dujella, Poop\'cenje jednog Diofantovog problema, \emph{Matematika} \textbf{20} (1991), no.~1, 22--29.
+\bibitem{D93} A. Dujella, \href{https://doi.org/10.4064/aa-65-1-15-27}{Generalization of a problem of Diophantus}, \emph{Acta Arith.} \textbf{65} (1993), 15--27. \href{https://dujella.github.io/pdf/acta1.pdf}{Author's version}.
+\bibitem{D96} A. Dujella, \href{https://dujella.github.io/pdf/graz1.pdf}{Some polynomial formulas for Diophantine quadruples}, \emph{Grazer Math. Ber.} \textbf{328} (1996), 25--30.
+\bibitem{D98} A. Dujella, \href{https://doi.org/10.1007/978-94-011-5020-0_10}{On the exceptional set in the problem of Diophantus and Davenport}, in \emph{Applications of Fibonacci Numbers}, vol.~7, Kluwer, 1998, 69--76.
+\bibitem{DF} A. Dujella and C. Fuchs, \href{https://doi.org/10.1016/j.jnt.2012.04.004}{On a problem of Diophantus for rationals}, \emph{J. Number Theory} \textbf{132} (2012), 2075--2083.
+\bibitem{DFW} A. Dujella, C. Fuchs and P. G. Walsh, \href{https://doi.org/10.1016/j.jnt.2005.12.005}{Diophantine $m$-tuples for linear polynomials. II. Equal degrees}, \emph{J. Number Theory} \textbf{120} (2006), 213--228.
+\bibitem{Farhi} B. Farhi, On the average asymptotic behavior of a certain type of sequence of integers, \emph{Integers} \textbf{9} (2009), \#A42, 555--567.
+\bibitem{FJ} Z. Franu\v{s}i\'c and A. Jurasi\'c, \href{https://doi.org/10.2478/auom-2025-0019}{Is there a polynomial $D(2X+1)$-quadruple?}, \emph{An. \c{S}tiin\c{t}. Univ. Ovidius Constan\c{t}a Ser. Mat.} \textbf{33} (2025), no.~2, 67--88.
+\bibitem{Zagier} D. Zagier, Newman's short proof of the prime number theorem, \emph{Amer. Math. Monthly} \textbf{104} (1997), 705--708.
+\end{thebibliography}
+\end{document}
