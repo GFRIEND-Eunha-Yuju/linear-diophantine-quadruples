@@ -1,6 +1,6 @@
 # Linear Diophantine quadruples for an arithmetic progression
 
-**Taoyu Zhu** · Preprint · 18 December 2026
+**Taoyu Zhu** · Preprint · 18 December 2026 · [Zenodo v1: 10.5281/zenodo.25365169](https://doi.org/10.5281/zenodo.25365169)
 
 1. Biomedical Pioneering Innovation Center (BIOPIC), Peking University, Beijing 100871, China
 2. Ourproof
