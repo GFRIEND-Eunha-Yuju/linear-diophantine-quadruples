@@ -1,13 +1,19 @@
-# Linear Diophantine quadruples for an arithmetic progression
+# Dujella’s Problem on Linear Diophantine Quadruples (1993)
+
+**Question.** Fix integers $a$ and $b$. Can we choose four distinct linear polynomials with integer coefficients so that adding $aX+b$ to **each of the six pairwise products** gives a square in $\mathbb Z[X]$? This is the all-linear case of [Dujella’s question in §6](https://doi.org/10.4064/aa-65-1-15-27).
+
+**This work.** The paper gives finite tests for existence and classifies the solutions. The accompanying Python programs reproduce examples and a density calculation.
 
 **Taoyu Zhu** · Preprint · 18 December 2026 · [Zenodo v1: 10.5281/zenodo.25365169](https://doi.org/10.5281/zenodo.25365169)
 
 1. Biomedical Pioneering Innovation Center (BIOPIC), Peking University, Beijing 100871, China
 2. Ourproof
 
-[Read the paper](main.pdf) · [LaTeX source](main.tex) · [Examples](examples.py) · [Density calculation](density.py)
+[Linear Diophantine quadruples for an arithmetic progression (PDF)](main.pdf) · [LaTeX source](main.tex) · [Examples](examples.py) · [Density calculation](density.py)
 
-For which integers $a,b$ can one find four distinct polynomials of degree one in $\mathbb Z[X]$ such that every pairwise product becomes a square on adding $aX+b$? Dujella asked this question in [§6 of his 1993 paper](https://doi.org/10.4064/aa-65-1-15-27). A change of variable can remove a common divisor of the slopes, but it changes the prescribed step. We therefore distinguish ordinary existence from canonical existence, which requires the step and the four slopes to have joint gcd one.
+## Why the step matters
+
+A change of variable can remove a common divisor of the slopes, but it changes the prescribed step. We therefore distinguish ordinary existence from canonical existence, which requires the step and the four slopes to have joint gcd one.
 
 For example, doubling the variable in a known quadruple for $14X+11$ gives a quadruple for $28X+11$. The classification shows that every quadruple at the doubled step and offset 11 has content two. In particular none is canonical.
 
